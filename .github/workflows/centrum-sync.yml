@@ -1,0 +1,45 @@
+name: Centrum narzędzi - synchronizacja i publikacja
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - config.enc.json
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: centrum-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test automation/test.mjs
+      - name: Pobierz raporty GitHub i zaszyfruj
+        env:
+          PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
+          GH_TOKEN_ROWER4717: ${{ secrets.GH_TOKEN_ROWER4717 }}
+          GH_TOKEN_TOPOLA0: ${{ secrets.GH_TOKEN_TOPOLA0 }}
+        run: node automation/snapshot.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
