@@ -1,4 +1,4 @@
-import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,copyFile,cp} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {getReport} from './metrics.mjs';
 export async function encryptSnapshot(data,descriptor){
@@ -31,6 +31,7 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).
  const enc=await encryptSnapshot(snapshot,key);
  await mkdir("dist",{recursive:true});
  for(const name of ["index.html","panel.js","style.css"])await copyFile("automation/"+name,"dist/"+name);
+ await cp("automation/mp3","dist/mp3",{recursive:true});
  await copyFile("config.enc.json","dist/config.enc.json");
  await writeFile("dist/stats.enc.json",JSON.stringify(enc));
  await writeFile("dist/.nojekyll","");

@@ -47,7 +47,8 @@ if(typeof document!=="undefined"){
    const accounts=document.querySelector("#accounts"),projects=document.querySelector("#projects");accounts.replaceChildren();projects.replaceChildren();
    document.querySelector("#updated").textContent=stats?.updated?"Ostatnia synchronizacja: "+new Date(stats.updated).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})+" · automatycznie co 3 godziny":"Oczekuje na pierwszą synchronizację.";
    for(const account of config.accounts){const x=accountCard(account,stats?.reports?.[account.login]);if(x)accounts.append(x);}
-   const groups=new Map();for(const p of config.links){const group=p.category||"Pozostałe";if(!groups.has(group))groups.set(group,[]);groups.get(group).push(p);}
+   const builtin={name:"Łączenie MP3",description:"Połącz utwory MP3 w dowolnej kolejności z regulowaną pauzą.",url:new URL("./mp3/",document.baseURI).href,category:"Narzędzia"};
+   const groups=new Map();for(const p of [...config.links,builtin]){const group=p.category||"Pozostałe";if(!groups.has(group))groups.set(group,[]);groups.get(group).push(p);}
    for(const[group,entries]of groups){const list=el("div","linklist");for(const p of entries){const row=el("article","project"),a=addLink(p.name,p.url,"project-button");a.append(el("span",null,"↗"));row.append(a,el("p",null,p.description));list.append(row);}projects.append(el("h3",null,group),list);}
    const edit=document.querySelector("#edit");if(config.editUrl){const url=new URL(config.editUrl);if(url.protocol==="https:"&&url.hostname==="github.com"){edit.href=url.href;edit.hidden=false;}else edit.hidden=true;}else edit.hidden=true;lockscreen.hidden=true;dash.hidden=false;
   }catch(e){lock();error.textContent="Nie udało się odblokować. Sprawdź hasło i publikację panelu.";}finally{button.disabled=false;}

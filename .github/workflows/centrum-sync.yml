@@ -8,6 +8,8 @@ on:
     paths:
       - config.enc.json
       - stats-key.json
+      - 'automation/**'
+      - '.github/workflows/centrum-sync.yml'
 permissions:
   contents: read
   pages: write
@@ -23,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test automation/test.mjs
+      - run: node --test automation/test.mjs automation/mp3.test.mjs
       - name: Pobierz raporty GitHub i zaszyfruj
         env:
           GH_ACCOUNTS: 'rower4717,ToPola0'

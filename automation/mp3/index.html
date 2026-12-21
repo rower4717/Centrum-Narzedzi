@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; media-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Łączenie MP3 – Centrum narzędzi</title><link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+<header class="top"><a href="../" class="back">← Centrum narzędzi</a><span class="privacy"><span></span> Praca lokalna</span></header>
+<div class="intro"><h1>Łączenie MP3</h1><p>Ułóż utwory w kolejności i połącz je w jedno nagranie z przerwami.</p></div>
+<div class="layout">
+<section class="panel tracks" aria-labelledby="playlist-title">
+<div class="section-head"><div><h2 id="playlist-title">Lista utworów</h2><p id="count" class="muted">0 plików</p></div><button id="clear" class="quiet" disabled>Wyczyść listę</button></div>
+<input type="file" id="files" accept=".mp3,audio/mpeg" multiple hidden>
+<button type="button" class="drop" id="drop"><span class="plus">+</span><strong>Dodaj pliki MP3</strong><small>lub przeciągnij je tutaj</small></button>
+<ol id="list" aria-label="Kolejność utworów"></ol>
+<p id="empty" class="muted empty">Dodaj co najmniej dwa utwory, aby je połączyć.</p>
+<div id="list-error" class="message error" role="alert" hidden></div>
+</section>
+<section class="panel settings" aria-labelledby="settings-title">
+<h2 id="settings-title">Ustawienia</h2>
+<label for="pause">Pauza między utworami</label>
+<div class="input-unit"><input id="pause" type="number" min="0" max="60" step="0.5" value="2" inputmode="decimal"><span>s</span></div>
+<div id="presets" class="presets"><button data-pause="0">0 s</button><button data-pause="1">1 s</button><button data-pause="2" class="selected">2 s</button><button data-pause="3">3 s</button><button data-pause="5">5 s</button></div>
+<label for="quality">Jakość wynikowego MP3</label>
+<select id="quality"><option value="128">128 kb/s</option><option value="192" selected>192 kb/s</option><option value="256">256 kb/s</option><option value="320">320 kb/s</option></select>
+<label for="filename">Nazwa pliku wynikowego</label>
+<div class="input-unit"><input id="filename" value="polaczone-utwory" maxlength="160" autocomplete="off"><span>.mp3</span></div>
+<div class="summary"><div><span>Czas nagrań</span><strong id="track-time">—</strong></div><div><span>Łączna pauza</span><strong id="pause-time">0:00</strong></div><div class="total"><span>Czas po połączeniu</span><strong id="total-time">—</strong></div></div>
+<button id="merge" class="primary" disabled>Połącz utwory</button>
+<div id="progress-box" hidden><div class="progress-label"><span id="status" role="status" aria-live="polite"></span><strong id="percent"></strong></div><progress id="progress" max="1" value="0"></progress><button id="cancel" class="quiet cancel">Anuluj</button></div>
+<div id="result" class="result" hidden><strong>Gotowe do pobrania</strong><span id="result-info" class="muted"></span><a id="download" class="primary" download>Pobierz MP3 ↓</a></div>
+<p id="error" class="message error" role="alert" hidden></p>
+</section></div>
+<footer>Pliki pozostają na Twoim urządzeniu. Wynik: MP3 stereo, 44,1 kHz. Kodowanie: <a href="https://github.com/zhuker/lamejs/tree/582bbba6a12f981b984d8fb9e1874499fed85675" target="_blank" rel="noopener noreferrer">LAME / lamejs</a> (LGPL, <a href="vendor/LICENSE.txt" target="_blank" rel="noopener">licencja</a>).</footer>
+</main><script src="app.js" defer></script></body></html>
