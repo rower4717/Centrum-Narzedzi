@@ -1,13 +1,17 @@
 import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {unlockConfig,getReport} from './metrics.mjs';
-export async function encryptSnapshot(data,password){
- const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=600000;
- const secret=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveKey"]);
- const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},secret,{name:"AES-GCM",length:256},false,["encrypt"]);
- const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(data)));
+import {getReport} from './metrics.mjs';
+export async function encryptSnapshot(data,descriptor){
+ if(descriptor.version!==1||descriptor.algorithm!=="RSA-OAEP-SHA256")throw Error("Nieobsługiwany klucz statystyk.");
+ const der=Buffer.from(descriptor.publicKey,"base64"),id=Buffer.from(await crypto.subtle.digest("SHA-256",der)).toString("hex");
+ if(id!==descriptor.keyId)throw Error("Niezgodny identyfikator klucza publicznego.");
+ const pub=await crypto.subtle.importKey("spki",der,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
+ const aes=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const wrapped=await crypto.subtle.encrypt({name:"RSA-OAEP"},pub,await crypto.subtle.exportKey("raw",aes));
+ const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},aes,new TextEncoder().encode(JSON.stringify(data)));
  const b64=value=>Buffer.from(value).toString("base64");
- return {version:1,kdf:"PBKDF2-SHA256",iterations,salt:b64(salt),iv:b64(iv),data:b64(ciphertext)};
+ return{version:2,algorithm:"RSA-OAEP-AES-256-GCM",keyId:id,wrapped:b64(wrapped),iv:b64(iv),data:b64(ciphertext)};
 }
 export async function assembleSnapshot(config,env,reporter=getReport){
  const reports={};
@@ -21,11 +25,10 @@ export async function assembleSnapshot(config,env,reporter=getReport){
  return{updated:new Date().toISOString(),reports};
 }
 if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).pathname)){
- const password=process.env.PANEL_PASSWORD;
- if(!password||password.length<16)throw Error("Ustaw sekret PANEL_PASSWORD z hasłem panelu (minimum 16 znaków).");
- const config=await unlockConfig(JSON.parse(await readFile("config.enc.json","utf8")),password).catch(()=>{throw Error("PANEL_PASSWORD musi być tym samym hasłem, którym zaszyfrowano konfigurację panelu.");});
- const snapshot=await assembleSnapshot(config,process.env);
- const enc=await encryptSnapshot(snapshot,password);
+ const key=JSON.parse(await readFile("stats-key.json","utf8"));
+ const accounts=(process.env.GH_ACCOUNTS||"").split(",").map(login=>({login:login.trim(),plan:"unknown"})).filter(a=>a.login);
+ const snapshot=await assembleSnapshot({accounts},process.env);
+ const enc=await encryptSnapshot(snapshot,key);
  await mkdir("dist",{recursive:true});
  for(const name of ["index.html","panel.js","style.css"])await copyFile("automation/"+name,"dist/"+name);
  await copyFile("config.enc.json","dist/config.enc.json");

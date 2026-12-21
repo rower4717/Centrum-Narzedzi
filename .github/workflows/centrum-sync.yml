@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - config.enc.json
+      - stats-key.json
 permissions:
   contents: read
   pages: write
@@ -25,7 +26,7 @@ jobs:
       - run: node --test automation/test.mjs
       - name: Pobierz raporty GitHub i zaszyfruj
         env:
-          PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
+          GH_ACCOUNTS: 'rower4717,ToPola0'
           GH_TOKEN_ROWER4717: ${{ secrets.GH_TOKEN_ROWER4717 }}
           GH_TOKEN_TOPOLA0: ${{ secrets.GH_TOKEN_TOPOLA0 }}
         run: node automation/snapshot.mjs

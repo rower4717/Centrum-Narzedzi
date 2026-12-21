@@ -7,6 +7,13 @@ export async function unlockConfig(bundle,password){
  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(bundle.salt),iterations:bundle.iterations,hash:"SHA-256"},secret,{name:"AES-GCM",length:256},false,["decrypt"]);
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(bundle.iv)},key,b64(bundle.data))));
 }
+export async function decryptSnapshot(bundle,config) {
+ if(bundle.version!==2||bundle.algorithm!=="RSA-OAEP-AES-256-GCM"||bundle.keyId!==config.statsKeyId)throw Error("Raport został zaszyfrowany innym kluczem.");
+ const priv=await crypto.subtle.importKey("pkcs8",b64(config.statsPrivateKey),{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);
+ const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},priv,b64(bundle.wrapped));
+ const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(bundle.iv)},key,b64(bundle.data))));
+}
 function formatBytes(n){if(n==null)return"—";for(const [u,d]of[["GB",1e9],["MB",1e6],["kB",1e3]])if(n>=d)return(n/d).toFixed(2)+" "+u;return n+" B";}
 function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
 function addLink(name,url,cls){const node=el("a",cls,name),parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw Error("Nieprawidłowy adres.");node.href=parsed.href;node.target="_blank";node.rel="noopener noreferrer";return node;}
@@ -36,7 +43,7 @@ if(typeof document!=="undefined"){
  document.querySelector("#lock").addEventListener("click",lock);
  form.addEventListener("submit",async event=>{event.preventDefault();const button=form.querySelector("button");button.disabled=true;error.textContent="";
   try{const response=await fetch("./config.enc.json",{cache:"no-store"});if(!response.ok)throw Error("Brak konfiguracji.");const config=await unlockConfig(await response.json(),password.value);
-   let stats=null;try{const r=await fetch("./stats.enc.json",{cache:"no-store"});if(r.ok)stats=await unlockConfig(await r.json(),password.value);}catch{}password.value="";
+   let stats=null;try{const r=await fetch("./stats.enc.json",{cache:"no-store"});if(r.ok)stats=await decryptSnapshot(await r.json(),config);}catch{}password.value="";
    const accounts=document.querySelector("#accounts"),projects=document.querySelector("#projects");accounts.replaceChildren();projects.replaceChildren();
    document.querySelector("#updated").textContent=stats?.updated?"Ostatnia synchronizacja: "+new Date(stats.updated).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})+" · automatycznie co 3 godziny":"Oczekuje na pierwszą synchronizację.";
    for(const account of config.accounts){const x=accountCard(account,stats?.reports?.[account.login]);if(x)accounts.append(x);}
